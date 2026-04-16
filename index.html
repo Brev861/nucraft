@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NuCraft v1 — DNA Sequence Generator</title>
+<style>
+/* ===== RESET & BASE ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  background: #0f1117; color: #c9d1d9; line-height: 1.5;
+}
+/* ===== HEADER ===== */
+.header {
+  background: linear-gradient(135deg, #0d1117 0%, #161b22 50%, #1a2332 100%);
+  color: #e6edf3; padding: 28px 32px; text-align: center;
+  border-bottom: 1px solid #30363d;
+}
+.header h1 { font-size: 1.7rem; font-weight: 600; letter-spacing: -0.5px; color: #f0f6fc; }
+.header p { font-size: 0.9rem; color: #7d8590; margin-top: 6px; }
+/* ===== TABS ===== */
+.tab-bar {
+  display: flex; justify-content: center; background: #161b22; border-bottom: 1px solid #30363d;
+  padding: 0 24px;
+}
+.tab-btn {
+  padding: 12px 24px; border: none; background: none; cursor: pointer;
+  font-size: 0.95rem; font-weight: 500; color: #7d8590;
+  border-bottom: 3px solid transparent; transition: all 0.2s;
+}
+.tab-btn:hover { color: #e6edf3; }
+.tab-btn.active { color: #58a6ff; border-bottom-color: #58a6ff; }
+.tab-content { display: none; padding: 24px; max-width: 1200px; margin: 0 auto; }
+.tab-content.active { display: block; }
+/* ===== LAYOUT ===== */
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+@media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+.panel {
+  background: #161b22; border-radius: 10px; padding: 24px;
+  border: 1px solid #30363d;
+}
+.panel h3 { font-size: 1.05rem; margin-bottom: 16px; color: #e6edf3; }
+/* ===== FORM ELEMENTS ===== */
+label { display: block; font-size: 0.85rem; font-weight: 600; color: #c9d1d9; margin-bottom: 4px; }
+.hint { font-size: 0.78rem; color: #7d8590; margin-bottom: 8px; }
+input[type="number"], input[type="text"], select {
+  width: 100%; padding: 8px 12px; border: 1px solid #30363d; border-radius: 6px;
+  font-size: 0.9rem; transition: border-color 0.2s;
+  background: #0d1117; color: #c9d1d9;
+}
+input:focus, select:focus, textarea:focus { outline: none; border-color: #58a6ff; box-shadow: 0 0 0 3px rgba(88,166,255,0.15); }
+textarea {
+  width: 100%; padding: 10px 12px; border: 1px solid #30363d; border-radius: 6px;
+  font-size: 0.85rem; font-family: 'Consolas', 'Monaco', monospace; resize: vertical;
+  background: #0d1117; color: #c9d1d9;
+}
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+.form-group { margin-bottom: 14px; }
+.radio-group { display: flex; gap: 16px; margin-bottom: 12px; }
+.radio-group label { display: flex; align-items: center; gap: 6px; font-weight: 400; cursor: pointer; color: #c9d1d9; }
+/* ===== RANGE SLIDER ===== */
+.range-wrap { display: flex; align-items: center; gap: 10px; }
+.range-wrap input[type="range"] { flex: 1; accent-color: #58a6ff; }
+.range-val {
+  min-width: 36px; text-align: center; font-weight: 600; font-size: 0.9rem;
+  background: #1c2433; padding: 2px 8px; border-radius: 4px; color: #58a6ff;
+}
+/* ===== BUTTONS ===== */
+.btn-primary {
+  background: linear-gradient(135deg, #238636, #2ea043); color: #fff; border: none;
+  padding: 12px 28px; border-radius: 8px; font-size: 0.95rem; font-weight: 600;
+  cursor: pointer; transition: all 0.2s; width: 100%;
+}
+.btn-primary:hover { box-shadow: 0 4px 12px rgba(46,160,67,0.3); transform: translateY(-1px); }
+.btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+.btn-download {
+  display: inline-flex; align-items: center; gap: 6px; background: #1f6feb; color: #fff;
+  border: none; padding: 8px 18px; border-radius: 6px; cursor: pointer; font-size: 0.85rem; font-weight: 500;
+}
+.btn-download:hover { background: #388bfd; }
+/* ===== LOG BOX ===== */
+.log-box {
+  background: #0d1117; color: #7d8590; font-family: 'Consolas', monospace;
+  font-size: 0.82rem; padding: 12px 16px; border-radius: 8px;
+  min-height: 80px; max-height: 200px; overflow-y: auto; white-space: pre-wrap;
+  margin-bottom: 16px; border: 1px solid #21262d;
+}
+.log-box .success { color: #3fb950; }
+.log-box .error { color: #f85149; }
+.log-box .info { color: #58a6ff; }
+/* ===== TABLE ===== */
+.seq-table-wrap { max-height: 400px; overflow-y: auto; border-radius: 8px; border: 1px solid #30363d; }
+table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+thead { position: sticky; top: 0; z-index: 1; }
+th { background: #1c2128; padding: 10px 12px; text-align: left; font-weight: 600; color: #e6edf3; border-bottom: 1px solid #30363d; }
+td { padding: 8px 12px; border-bottom: 1px solid #21262d; color: #c9d1d9; }
+tr:hover td { background: #1c2128; }
+.seq-cell { font-family: 'Consolas', monospace; letter-spacing: 1px; word-break: break-all; color: #7ee787; }
+/* ===== CANVAS PLOT ===== */
+.plot-wrap { background: #161b22; border-radius: 8px; padding: 8px; text-align: center; border: 1px solid #30363d; }
+canvas { max-width: 100%; border-radius: 4px; }
+/* ===== HELP TAB ===== */
+.help-content { max-width: 800px; margin: 0 auto; }
+.help-content h2 { font-size: 1.2rem; margin: 24px 0 8px; color: #e6edf3; }
+.help-content h3 { font-size: 1rem; margin: 16px 0 6px; color: #c9d1d9; }
+.help-content p { margin-bottom: 10px; color: #8b949e; }
+.help-content code { background: #1c2128; padding: 2px 6px; border-radius: 3px; font-size: 0.88em; color: #e6edf3; }
+.help-content pre {
+  background: #0d1117; color: #c9d1d9; padding: 14px 18px; border-radius: 8px;
+  font-size: 0.85rem; overflow-x: auto; margin: 8px 0 16px; border: 1px solid #21262d;
+}
+.help-content table { margin: 10px 0 16px; }
+.help-content th, .help-content td { padding: 8px 14px; }
+/* ===== SCORE DISPLAY ===== */
+.score-row { display: flex; gap: 16px; margin: 12px 0; }
+.score-card {
+  flex: 1; background: #1c2128; border-radius: 8px; padding: 12px 16px;
+  text-align: center; border: 1px solid #30363d;
+}
+.score-card .label { font-size: 0.78rem; color: #7d8590; }
+.score-card .value { font-size: 1.4rem; font-weight: 700; color: #58a6ff; }
+/* ===== PROGRESS BAR ===== */
+.progress-bar-wrap { background: #21262d; border-radius: 8px; height: 8px; margin: 8px 0 16px; overflow: hidden; }
+.progress-bar { height: 100%; background: linear-gradient(90deg, #1f6feb, #58a6ff); transition: width 0.3s; border-radius: 8px; }
+/* ===== WARNING ===== */
+.warning-box {
+  background: #2a1f0b; border: 1px solid #5a4a1f; border-radius: 8px;
+  padding: 10px 16px; font-size: 0.85rem; color: #d29922; margin-bottom: 16px;
+}
+/* ===== FILE INPUT ===== */
+input[type="file"] { color: #c9d1d9; }
+input[type="file"]::file-selector-button {
+  background: #21262d; color: #c9d1d9; border: 1px solid #30363d;
+  padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 0.85rem;
+}
+input[type="file"]::file-selector-button:hover { background: #30363d; }
+/* ===== TOOLTIP / HELP POPUP ===== */
+.help-icon {
+  display: inline-block; text-align: center; line-height: 18px;
+  width: 20px; height: 20px; border-radius: 50%; background: #30363d;
+  color: #8b949e; font-size: 0.75rem; font-weight: 700; cursor: pointer;
+  border: 1px solid #484f58; margin-left: 8px; vertical-align: middle;
+  position: relative; overflow: visible; user-select: none;
+}
+.help-icon:hover { background: #484f58; color: #e6edf3; }
+.help-popup {
+  display: none; position: absolute; left: 28px; top: -10px; z-index: 100;
+  width: 380px; background: #1c2128; border: 1px solid #484f58;
+  border-radius: 8px; padding: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  font-size: 0.82rem; font-weight: 400; color: #c9d1d9; line-height: 1.55;
+}
+.help-popup.show { display: block; }
+.help-popup p { margin-bottom: 8px; }
+.help-popup strong { color: #e6edf3; }
+.help-popup .popup-close {
+  position: absolute; top: 6px; right: 10px; background: none; border: none;
+  color: #7d8590; cursor: pointer; font-size: 1rem;
+}
+.help-popup .popup-close:hover { color: #f85149; }
+@media (max-width: 600px) { .help-popup { width: 260px; left: -120px; top: 28px; } }
+/* ===== EXAMPLE DOWNLOAD LINK ===== */
+.example-link {
+  font-size: 0.78rem; color: #58a6ff; cursor: pointer; text-decoration: underline;
+  background: none; border: none; padding: 0; margin-left: 4px;
+}
+.example-link:hover { color: #79c0ff; }
+/* ===== ANIMATIONS ===== */
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
+.fade-in { animation: fadeIn 0.35s ease-out; }
+.btn-running { animation: pulse 1s ease-in-out infinite; }
+/* ===== HIDDEN ===== */
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<!-- ===== HEADER ===== -->
+<div class="header">
+  <h1>NuCraft <span style="font-size:0.55em;font-weight:400;color:#7d8590;vertical-align:middle;">v1</span></h1>
+  <p>DNA sequence generator for elongation strands &mdash; avoiding unintentional hybridization in DNA origami</p>
+  <p style="font-size:0.8rem;color:#58a6ff;margin-top:4px;">By Breveruos Sheheade &middot; Eyal Nir Lab &middot; University of the Negev</p>
+</div>
+
+<!-- ===== TAB BAR ===== -->
+<div class="tab-bar">
+  <button class="tab-btn active" data-tab="gen">Sequence Generation</button>
+  <button class="tab-btn" data-tab="help">Help &amp; Info</button>
+</div>
+
+<!-- ===== TAB 1: GENERATION ===== -->
+<div id="tab-gen" class="tab-content active">
+  <div class="two-col">
+    <div class="panel">
+      <h3>Exclude Sequence Database <span class="help-icon" onclick="event.preventDefault();event.stopPropagation();togglePopup('exclPopup')">?<div class="help-popup" id="exclPopup">
+            <button class="popup-close" onclick="event.stopPropagation();togglePopup('exclPopup')">&times;</button>
+            <p><strong>What is this?</strong></p>
+            <p>These are existing DNA sequences (e.g., origami scaffold, edge loops, poly-T passivation, elongated strands) that should <strong>not hybridize</strong> with the new sequences you generate.</p>
+            <p>Each new sequence is checked so that neither it nor its reverse complement shares any matching segment of the specified length with the exclude database. This means that a generated sequence (e.g., a sticky end) or its complementary strand will not interact with the sequences in the exclude list.</p>
+            <p><strong>Tip:</strong> Including only strands that remain single-stranded after annealing (edge scaffold loops, poly-T, elongated strands) keeps the exclude list small, which allows more sequence options and better cross-orthogonality.</p>
+            <p><strong>Optional:</strong> Leave empty to skip.</p>
+          </div></span></h3>
+      <div class="radio-group">
+        <label><input type="radio" name="genInput" value="paste" checked onchange="toggleGenInput()"> Paste sequences</label>
+        <label><input type="radio" name="genInput" value="csv" onchange="toggleGenInput()"> Upload CSV</label>
+      </div>
+      <div id="genPasteWrap" class="form-group">
+        <textarea id="genSeqText" rows="7" placeholder="One sequence per line (A/C/G/T only)&#10;CGTTCGGGCAAAGGATTTAATACGAGTTGTCG&#10;TTGTTAAATGTAATTAATTTTGTTTTCTTGAT&#10;AATCATCGTAGAATCCCTTCCGACTTGATAGT"></textarea>
+      </div>
+      <div id="genCsvWrap" class="form-group hidden">
+        <input type="file" id="genCsvFile" accept=".csv,.txt">
+        <p class="hint">One sequence per row (A/C/G/T only). <button class="example-link" onclick="downloadExampleCSV('exclude')">Download example CSV</button></p>
+      </div>
+      <div class="form-row">
+        <div>
+          <label>Matching segment length <span class="help-icon" onclick="event.preventDefault();event.stopPropagation();togglePopup('segLenPopup')">?<div class="help-popup" id="segLenPopup">
+                <button class="popup-close" onclick="event.stopPropagation();togglePopup('segLenPopup')">&times;</button>
+                <p><strong>What is this?</strong></p>
+                <p>The length of k-mer segments used for uniqueness checking. No segment of this length in any generated sequence (or its reverse complement) will match any other sequence in the system.</p>
+                <p><strong>Lower is stricter.</strong> A value of 6 means even short 6-base matches are forbidden &mdash; this gives the strongest protection against cross-hybridization. Only increase this if generation fails (too many sequences or too large an exclude database exhausts the available sequence space).</p>
+                <p><strong>Recommended:</strong> <strong>6</strong> for up to ~1k exclude bases, <strong>7</strong> if generation fails at 6.</p>
+              </div></span></label>
+          <div class="range-wrap">
+            <input type="range" id="genSegLen" min="5" max="15" value="6" oninput="this.nextElementSibling.textContent=this.value">
+            <span class="range-val">6</span>
+          </div>
+          <p class="hint">Lower = stricter. Increase only if generation fails.</p>
+        </div>
+        <div>
+          <label>GC Content</label>
+          <div class="range-wrap">
+            <input type="range" id="genGC" min="0" max="1" value="0.50" step="0.01" oninput="this.nextElementSibling.textContent=parseFloat(this.value).toFixed(2)">
+            <span class="range-val">0.50</span>
+          </div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div>
+          <label>Number of sequences</label>
+          <input type="number" id="genNum" value="45" min="1" max="500">
+        </div>
+        <div>
+          <label>Sequence length <span class="help-icon" onclick="event.preventDefault();event.stopPropagation();togglePopup('seqLenPopup')">?<div class="help-popup" id="seqLenPopup">
+                <button class="popup-close" onclick="event.stopPropagation();togglePopup('seqLenPopup')">&times;</button>
+                <p><strong>Need different lengths?</strong></p>
+                <p>Generate in steps: first generate one batch at the desired length, then paste or upload those results into the exclude database, and generate the next batch at a different length. This ensures all sequences &mdash; regardless of length &mdash; remain mutually orthogonal.</p>
+              </div></span></label>
+          <input type="number" id="genLen" value="11" min="3" max="100">
+        </div>
+      </div>
+      <!-- Optimization toggle -->
+      <div style="margin-top:18px;margin-bottom:14px;padding:14px 16px;background:#1c2128;border:1px solid #30363d;border-radius:8px;">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-bottom:0;">
+          <input type="checkbox" id="optToggle" onchange="toggleOptControls()" style="width:auto;accent-color:#58a6ff;">
+          <span style="font-weight:600;color:#e6edf3;">Also optimize (k&minus;1)</span>
+          <span class="help-icon" onclick="event.preventDefault();event.stopPropagation();togglePopup('optTogglePopup')">?<div class="help-popup" id="optTogglePopup">
+                <button class="popup-close" onclick="event.stopPropagation();togglePopup('optTogglePopup')">&times;</button>
+                <p><strong>What does this do?</strong></p>
+                <p>Generates sequences and then runs a hill-climbing optimization to minimize residual cross-hybridization at segment length k&minus;1 &mdash; the last order that generation does not fully guarantee.</p>
+                <p>The scoring assumes every sequence also has its <strong>reverse complement present</strong> in the system (standard in sticky end use cases). A pool of 2N strands is checked for unwanted k-mer matches, with intended self-complementary matches subtracted. Hill-climbing iteratively swaps random subsets, keeping only improvements.</p>
+              </div></span>
+        </label>
+        <div id="optControls" class="hidden" style="margin-top:12px;">
+          <div class="form-row">
+            <div>
+              <label>Optimization rounds</label>
+              <input type="number" id="optRounds" value="200" min="10" max="10000">
+            </div>
+            <div>
+              <label>Swap per round</label>
+              <div class="range-wrap">
+                <input type="range" id="optSwap" min="1" max="5" value="1" oninput="this.nextElementSibling.textContent=this.value">
+                <span class="range-val">1</span>
+              </div>
+            </div>
+          </div>
+          <p class="hint" style="margin-top:2px;">Check segment = matching segment &minus; 1 (automatic). Optimization may be slow for &gt;500 rounds in browser.</p>
+        </div>
+      </div>
+      <button class="btn-primary" id="genBtn" onclick="runGeneration()">Generate Sequences</button>
+    </div>
+    <div class="panel">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <h3 style="margin-bottom:0;">Results</h3>
+        <div id="genDownloadWrap" class="hidden">
+          <button class="btn-download" onclick="downloadGenCSV()">&#11015; Download CSV</button>
+        </div>
+      </div>
+      <div id="genLog" class="log-box">Ready. Optionally provide exclude sequences, then click Generate.</div>
+      <div id="genTableWrap" class="seq-table-wrap hidden">
+        <table><thead><tr><th>#</th><th>Name</th><th>Sequence</th><th>GC</th></tr></thead>
+        <tbody id="genTableBody"></tbody></table>
+      </div>
+      <!-- Optimization results (shown only after optimize run) -->
+      <div id="optResultsSection" class="hidden" style="margin-top:20px;padding-top:16px;border-top:1px solid #30363d;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+          <h3 style="margin-bottom:0;">Optimization Results</h3>
+          <div id="optDownloadWrap" class="hidden">
+            <button class="btn-download" onclick="downloadOptCSV()">&#11015; Download CSV</button>
+          </div>
+        </div>
+        <div class="progress-bar-wrap hidden" id="optProgressWrap"><div class="progress-bar" id="optProgress" style="width:0%"></div></div>
+        <div class="score-row hidden" id="optScoreRow">
+          <div class="score-card"><div class="label">Initial Score</div><div class="value" id="optInitScore">&mdash;</div></div>
+          <div class="score-card"><div class="label">Final Score</div><div class="value" id="optFinalScore">&mdash;</div></div>
+          <div class="score-card"><div class="label">Improvement</div><div class="value" id="optImprovement">&mdash;</div></div>
+        </div>
+        <div class="plot-wrap hidden" id="optPlotWrap"><canvas id="optCanvas" width="600" height="280"></canvas></div>
+        <div id="optTableWrap" class="seq-table-wrap hidden">
+          <table><thead><tr><th>#</th><th>Name</th><th>Sequence</th><th>GC</th></tr></thead>
+          <tbody id="optTableBody"></tbody></table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+
+<!-- ===== TAB: HELP ===== -->
+<div id="tab-help" class="tab-content">
+  <div class="help-content">
+    <h2>About NuCraft</h2>
+    <p>NuCraft generates a list of random DNA sequences with a requested length, designed to avoid unintentional hybridization with each other and with existing sequences in the system. It is intended for creating elongation strands (sticky ends) for DNA origami or similar self-assembly applications. The tool runs entirely in the browser with zero external dependencies.</p>
+
+    <h2>Algorithm</h2>
+
+    <h3>Step 1: Sequence Generation</h3>
+
+    <p><strong>1. Prepare an exclude list</strong> &mdash; Provide a list of the system&rsquo;s single strands that will be present after annealing. These are strands you do <em>not</em> want the new sequences to interact with (e.g., edge scaffold loops, poly-T passivation, existing elongated strands). The exclude list is optional &mdash; when empty, only mutual uniqueness among the generated sequences is enforced.</p>
+
+    <p><strong>2. Generate a random candidate</strong> &mdash; A random sequence of the requested length L is drawn, with each nucleotide assigned according to the requested GC content probability.</p>
+
+    <p><strong>3. Validate the candidate</strong> &mdash; The generated sequence must satisfy all of the following requirements to be accepted:</p>
+    <p style="margin-left:1.5em;">
+      <strong>(a)</strong> The actual GC content conforms to the requested GC value (within &pm;1 base).<br>
+      <strong>(b)</strong> There are no 4 consecutive G&rsquo;s or 4 consecutive C&rsquo;s in the sequence. This prevents G-quadruplex formation at this strand or at its complementary strand.<br>
+      <strong>(c)</strong> This sequence and its reverse complement have no matching segments of length <em>k</em> (the matching segment length) when compared against:
+    </p>
+    <p style="margin-left:3em;">
+      <strong>(i)</strong> The exclude list &mdash; ensures no interaction with existing system strands.<br>
+      <strong>(ii)</strong> The sequence itself &mdash; ensures no internal self-complementarity.<br>
+      <strong>(iii)</strong> Any previously generated sequence &mdash; ensures mutual orthogonality among all new sequences.
+    </p>
+
+    <p><strong>4. Repeat</strong> steps 2&ndash;3 until the desired total of new sequences is reached.</p>
+
+    <h4>A note on the exclude list</h4>
+    <p>Including sequences in the exclude list ensures that the new sequences will not share matching segments with those existing strands.</p>
+    <p>There can be benefit to including double-stranded regions as well (strands that will be double-stranded after folding, such as the main origami body). For example, a sticky end sequence could, by chance, be highly complementary to an origami staple strand, which would lower the effective concentration of that sticky end and reduce its chances of functioning as intended.</p>
+    <p>However, a large exclude list reduces the available sequence space, which may require increasing the matching segment length &mdash; and that in turn decreases the cross-orthogonality of the generated sequences (sticky ends). It is therefore recommended to include strands (or segments of strands) that will remain single-stranded after annealing, such as edge scaffold loops, poly-T passivation, and any elongated strands.</p>
+
+    <h3>Step 2: Optimization (optional)</h3>
+    <p>Generation at matching segment length <em>k</em> guarantees that no segment of that length is shared between any two sequences. However, shorter matching segments at length <em>k&minus;1</em> may still exist between sequences. The optimization step minimizes these residual <em>k&minus;1</em> matches.</p>
+
+    <p>For example, in our work, we were unable to generate sticky ends shorter than <em>k</em>=6. An optimization step at <em>k&minus;1</em>=5 was then applied to minimize the remaining 5-base matching segments.</p>
+
+    <p><strong>5. Build the physical strand pool</strong> &mdash; Since each generated sequence will have its reverse complement physically present in the system (as is standard in sticky end use cases &mdash; each strand hybridizes with its complementary partner), the optimizer works on a <strong>pool of 2N strands</strong>: the N generated forward sequences plus their N reverse complements.</p>
+
+    <p><strong>6. Score all cross-hybridization</strong> &mdash; Every segment of length <em>k&minus;1</em> in the pool is cross-checked against all reverse complementary segments in the pool. The total number of matching segments is counted. <strong>Trivial matches</strong> are subtracted &mdash; these are the matches between each sequence and its own intended complementary partner, which are interactions by design. The remaining count is the <strong>unwanted hybridization score</strong>.</p>
+
+    <p style="margin-left:1.5em;"><em>Trivial match formula:</em> <code>trivial = N &times; 2 &times; (L &minus; k + 1)</code>, where N is the number of generated sequences, L is the sequence length, and k is the check segment length (<em>k&minus;1</em>). Each of the N sequences forms one intended pair with its reverse complement, counted in both directions, contributing (L &minus; k + 1) matches per direction.</p>
+
+    <p><strong>7. Evolution step</strong> &mdash; Randomly pick a subset of sequences (controlled by &ldquo;Swap per round&rdquo;) and regenerate them using the same generation rules from Step 1 (GC content, no consecutive G/C, k-mer uniqueness at the full matching segment length <em>k</em>).</p>
+
+    <p><strong>8. Re-score</strong> &mdash; Rebuild the 2N pool with the new candidates and recalculate the unwanted hybridization score at <em>k&minus;1</em> (Step 6).</p>
+
+    <p><strong>9. Accept or reject</strong> &mdash; If the new score is strictly lower than the previous score, accept the change. Otherwise, revert to the previous sequences.</p>
+
+    <p><strong>10. Repeat</strong> steps 7&ndash;9 for the specified number of optimization rounds.</p>
+
+    <p>The optimizer runs for a fixed number of rounds (no early stopping). Since generation is fast, if the initial results are unsatisfactory, regenerating from scratch is often more effective than extensive optimization.</p>
+
+    <h2>Citation</h2>
+    <p><em>Fabrication of Micrometer-Long DNA Origami Track for a Bipedal Walker</em><br>
+    Breveruos Sheheade, Samrat Basak, Mary Popov, Haggai Shapira, and Eyal Nir<br>
+    Ben-Gurion University of the Negev</p>
+    <p>Contact: sheheade@post.bgu.ac.il | eyalnir@bgu.ac.il</p>
+  </div>
+</div>
+
+<!-- ===== JAVASCRIPT ===== -->
+<script>
+"use strict";
+
+// ============================================================================
+// TAB SWITCHING
+// ============================================================================
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+// ============================================================================
+// DNA UTILITIES — translated from MATLAB reverse_comp.m, new_random_L_bases_for_paper.m
+// ============================================================================
+const NT_TO_INT = {'A':1,'C':2,'G':3,'T':4};
+const INT_TO_NT = {1:'A',2:'C',3:'G',4:'T'};
+const COMP_INT  = {1:4, 2:3, 3:2, 4:1}; // A<->T, C<->G
+
+function nt2int(s) { return Array.from(s.toUpperCase()).map(c => NT_TO_INT[c]); }
+function int2nt(a) { return a.map(n => INT_TO_NT[n]).join(''); }
+
+// reverse_comp.m: flip then complement
+function reverseComp(seq) {
+  const out = new Array(seq.length);
+  for (let i = 0, j = seq.length - 1; j >= 0; i++, j--) out[i] = COMP_INT[seq[j]];
+  return out;
+}
+
+// buffer(vec, k, k-1, 'nodelay')' — overlapping k-mers as string keys for Set
+function slidingWindow(seq, k) {
+  const kmers = [];
+  for (let i = 0; i <= seq.length - k; i++) kmers.push(seq.slice(i, i + k).join(','));
+  return kmers;
+}
+
+// Build k-mer Set from list of int-encoded sequences
+function buildKmerDict(seqsInt, k) {
+  const s = new Set();
+  for (const seq of seqsInt) for (const km of slidingWindow(seq, k)) s.add(km);
+  return s;
+}
+
+// ============================================================================
+// SEQUENCE GENERATOR — from new_random_L_bases_for_paper.m + create_new_DB_sequnces.m (k-mer segment uniqueness)
+// ============================================================================
+
+// new_random_L_bases_for_paper.m (3 params: GC, DB_unused, L)
+function newRandomLBases(gcContent, length) {
+  const first  = (1 - gcContent) / 2;
+  const second = 0.5;
+  const third  = 1 - (1 - gcContent) / 2;
+  const gcLower = Math.floor(gcContent * length);
+  const gcUpper = Math.floor(gcContent * length) + 1;
+
+  for (let attempt = 0; attempt < 100000; attempt++) {
+    const v = new Array(length);
+    for (let i = 0; i < length; i++) {
+      const r = Math.random();
+      if      (r < first)  v[i] = 1;
+      else if (r < second) v[i] = 2;
+      else if (r < third)  v[i] = 3;
+      else                 v[i] = 4;
+    }
+    // GC count check
+    let gc = 0;
+    for (let i = 0; i < length; i++) if (v[i] === 2 || v[i] === 3) gc++;
+    if (gc !== gcLower && gc !== gcUpper) continue;
+    // No 4 consecutive G's or C's (window=4, matching MATLAB paper version)
+    let bad = false;
+    for (let i = 0; i <= length - 4; i++) {
+      if (v[i]===3 && v[i+1]===3 && v[i+2]===3 && v[i+3]===3) { bad=true; break; }
+      if (v[i]===2 && v[i+1]===2 && v[i+2]===2 && v[i+3]===2) { bad=true; break; }
+    }
+    if (bad) continue;
+    return v;
+  }
+  throw new Error("Could not generate valid sequence (GC=" + gcContent + ", L=" + length + ")");
+}
+
+// create_new_DB_sequnces.m — generates sequences with unique k-mer segments
+function createNewSequences(kmerLen, gcContent, numSeq, seqLen, excludeDict, onProgress) {
+  if (seqLen < kmerLen) throw new Error("Sequence length (" + seqLen + ") must be >= matching segment length (" + kmerLen + ")");
+  const currentDict = new Set(excludeDict);
+  const allNew = [];
+  let attempts = 0;
+  const maxAttempts = numSeq * 50000;
+
+  while (allNew.length < numSeq) {
+    if (++attempts > maxAttempts) throw new Error("Could not find " + numSeq + " unique sequences after " + attempts + " attempts. Found " + allNew.length + ".");
+    const pot = newRandomLBases(gcContent, seqLen);
+    const fwd = slidingWindow(pot, kmerLen);
+    const rc  = slidingWindow(reverseComp(pot), kmerLen);
+    const all = fwd.concat(rc);
+    // Check vs existing
+    let dup = false;
+    for (const km of all) { if (currentDict.has(km)) { dup = true; break; } }
+    if (dup) continue;
+    // Self-duplicate check
+    const seen = new Set();
+    let selfDup = false;
+    for (const km of all) { if (seen.has(km)) { selfDup = true; break; } seen.add(km); }
+    if (selfDup) continue;
+    // Accept
+    allNew.push(pot);
+    for (const km of fwd) currentDict.add(km);
+    if (onProgress) onProgress(allNew.length, numSeq);
+  }
+  return allNew;
+}
+
+// ============================================================================
+// HYBRIDIZATION CHECK — counts unwanted cross-hybridization in the full
+// physical pool (from hybridization_check.m, generalized).
+//
+// Assumption: every generated sequence S_i will also have its reverse
+// complement RC(S_i) physically present in the system (double-stranded DNA).
+// The "pool" is therefore 2N strands: {S_1..S_N, RC(S_1)..RC(S_N)}.
+//
+// Algorithm:
+//   1. Build the 2N pool (forward + reverse complement of each sequence).
+//   2. All-vs-all hybridization: for every ordered pair (a,b), a!=b,
+//      count k-mer matches between RC(strand_a) and FWD(strand_b).
+//   3. Subtract trivial (intended) matches — each sequence S_i is designed
+//      to be complementary to RC(S_i), so their mutual matches are expected:
+//        - (S_i, RC(S_i)): RC(S_i) vs RC(S_i) → all (L-k+1) k-mers match
+//        - (RC(S_i), S_i): S_i vs S_i         → all (L-k+1) k-mers match
+//      Total trivial = N * 2 * (L - k + 1)
+//
+// This matches the MATLAB hybridization_check.m approach where explicit
+// RC sets were built and a structure-specific trivial term was subtracted.
+// ============================================================================
+function hybridizationCheck(seqsInt, kmerCheck) {
+  const N = seqsInt.length;
+  if (N === 0) return 0;
+  const L = seqsInt[0].length;
+
+  // 1. Build 2N pool: [S_1..S_N, RC(S_1)..RC(S_N)]
+  const pool = seqsInt.concat(seqsInt.map(s => reverseComp(s)));
+  const poolLen = pool.length; // 2N
+
+  // 2. Precompute forward and RC k-mers for each strand in the pool
+  const fwd = pool.map(s => slidingWindow(s, kmerCheck));
+  const rc  = pool.map(s => slidingWindow(reverseComp(s), kmerCheck));
+
+  // 3. All-vs-all on the 2N pool
+  let total = 0;
+  for (let i = 0; i < poolLen; i++) {
+    const rcSet = new Set(rc[i]);
+    for (let j = 0; j < poolLen; j++) {
+      if (i === j) continue;
+      for (const km of fwd[j]) if (rcSet.has(km)) total++;
+    }
+  }
+
+  // 4. Subtract trivial (intended complementary pair) matches
+  //    For each original sequence index i (0..N-1):
+  //      pool[i] = S_i, pool[N+i] = RC(S_i)
+  //      Pair (i, N+i): RC(S_i) vs RC(S_i)  → (L - k + 1) matches
+  //      Pair (N+i, i): S_i vs S_i           → (L - k + 1) matches
+  const trivial = N * 2 * (L - kmerCheck + 1);
+
+  return Math.max(0, total - trivial);
+}
+
+// ============================================================================
+// OPTIMIZER — hill-climbing to minimize matching k-mer segments (from optimzation_MAIN.m)
+// ============================================================================
+async function optimizeSequences(seqsInt, excludeKmers, kmerLen, kmerCheck, rounds, nSwap, gcContent, seqLen, onProgress) {
+  const nSeqs = seqsInt.length;
+  let current = seqsInt.map(s => s.slice());
+  let score = hybridizationCheck(current, kmerCheck);
+  const history = [[0, score]];
+  if (onProgress) onProgress(0, rounds, score, score, history);
+
+  for (let k = 1; k <= rounds; k++) {
+    // Pick random indices
+    const indices = [];
+    const pool = Array.from({length: nSeqs}, (_, i) => i);
+    for (let i = 0; i < Math.min(nSwap, nSeqs); i++) {
+      const r = Math.floor(Math.random() * pool.length);
+      indices.push(pool.splice(r, 1)[0]);
+    }
+    // Build full exclude
+    const curKmers = buildKmerDict(current, kmerLen);
+    const fullExclude = new Set([...excludeKmers, ...curKmers]);
+    // Generate replacements
+    let newSeqs;
+    try { newSeqs = createNewSequences(kmerLen, gcContent, indices.length, seqLen, fullExclude); }
+    catch(e) { if (k % 50 === 0 && onProgress) onProgress(k, rounds, score, history[history.length-1][1], history); continue; }
+    // Try swap
+    const candidate = current.map(s => s.slice());
+    for (let i = 0; i < indices.length; i++) candidate[indices[i]] = newSeqs[i];
+    const candScore = hybridizationCheck(candidate, kmerCheck);
+    if (candScore < score) { current = candidate; score = candScore; history.push([k, score]); }
+    // Progress + yield to UI every 10 rounds
+    if (k % 10 === 0) {
+      if (onProgress) onProgress(k, rounds, score, history[history.length-1][1], history);
+      await new Promise(r => setTimeout(r, 0)); // yield to browser
+    }
+  }
+  return { seqs: current, history: history };
+}
+
+// ============================================================================
+// INPUT PARSING & VALIDATION
+// ============================================================================
+function parseInputSequences(text) {
+  const results = [];
+  const lines = text.trim().split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (!line) continue;
+    if (i === 0 && (line.toLowerCase().includes('sequence') || line.toLowerCase().includes('name'))) continue;
+    const parts = line.split(',');
+    let name, seq;
+    if (parts.length >= 2) { name = parts[0].trim(); seq = parts[1].trim().toUpperCase(); }
+    else { name = 'seq_' + (results.length + 1); seq = parts[0].trim().toUpperCase(); }
+    for (let p = 0; p < seq.length; p++) {
+      if (!'ACGT'.includes(seq[p])) throw new Error("Sequence '" + name + "' contains invalid character '" + seq[p] + "' at position " + (p+1) + ". Only A, C, G, T are allowed.");
+    }
+    if (seq.length > 0) results.push({ name: name, seq: seq });
+  }
+  return results;
+}
+
+function readFileAsText(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = e => resolve(e.target.result);
+    reader.onerror = () => reject(new Error("Failed to read file"));
+    reader.readAsText(file);
+  });
+}
+
+// ============================================================================
+// SHARED STATE
+// ============================================================================
+let generatedSeqsInt = [];
+let excludeKmerSet = new Set();
+
+// ============================================================================
+// GUI: TOGGLE HELPERS
+// ============================================================================
+function toggleGenInput() {
+  const v = document.querySelector('input[name="genInput"]:checked').value;
+  document.getElementById('genPasteWrap').classList.toggle('hidden', v !== 'paste');
+  document.getElementById('genCsvWrap').classList.toggle('hidden', v !== 'csv');
+}
+function togglePopup(id) {
+  const el = document.getElementById(id);
+  el.classList.toggle('show');
+}
+// Close popups when clicking outside
+document.addEventListener('click', function(e) {
+  if (!e.target.closest('.help-icon')) {
+    document.querySelectorAll('.help-popup.show').forEach(p => p.classList.remove('show'));
+  }
+});
+function toggleOptControls() {
+  const on = document.getElementById('optToggle').checked;
+  document.getElementById('optControls').classList.toggle('hidden', !on);
+}
+
+// ============================================================================
+// GUI: LOGGING
+// ============================================================================
+function logTo(id, msg, cls) {
+  const box = document.getElementById(id);
+  if (cls) box.innerHTML += '<span class="' + cls + '">' + msg + '</span>\n';
+  else box.innerHTML += msg + '\n';
+  box.scrollTop = box.scrollHeight;
+}
+function clearLog(id) { document.getElementById(id).innerHTML = ''; }
+
+// ============================================================================
+// GUI: TABLE RENDERING
+// ============================================================================
+function renderTable(tbodyId, seqsInt, prefix) {
+  const tbody = document.getElementById(tbodyId);
+  tbody.innerHTML = '';
+  seqsInt.forEach((seq, i) => {
+    const name = prefix + '_' + (i + 1);
+    const seqStr = int2nt(seq);
+    const gc = (seq.filter(b => b===2||b===3).length / seq.length).toFixed(2);
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td>' + (i+1) + '</td><td>' + name + '</td><td class="seq-cell">' + seqStr + '</td><td>' + gc + '</td>';
+    tbody.appendChild(tr);
+  });
+}
+
+// ============================================================================
+// GUI: CSV DOWNLOAD
+// ============================================================================
+let genCSV = '', optCSV = '', genFilename = '', optFilename = '';
+function timestamp() {
+  const d = new Date();
+  return d.getFullYear() + String(d.getMonth()+1).padStart(2,'0') + String(d.getDate()).padStart(2,'0')
+    + '_' + String(d.getHours()).padStart(2,'0') + String(d.getMinutes()).padStart(2,'0');
+}
+function downloadCSV(content, filename) {
+  const blob = new Blob([content], {type: 'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+function downloadGenCSV() { downloadCSV(genCSV, genFilename); }
+function downloadOptCSV() { downloadCSV(optCSV, optFilename); }
+function downloadExampleCSV(type) {
+  if (type === 'exclude') {
+    downloadCSV(
+      'CGTTCGGGCAAAGGATTTAATACGAGTTGTCG\n' +
+      'TTGTTAAATGTAATTAATTTTGTTTTCTTGAT\n' +
+      'AATCATCGTAGAATCCCTTCCGACTTGATAGT\n' +
+      'GTTTTCCCAGTCACGACGTTGTAAAACGACGG\n' +
+      'TGTAAAACGACGGCCAGTGCCAAGCTTGCATG\n',
+      'example_exclude_sequences.csv');
+  } else {
+    downloadCSV(
+      'ACGTACGATCG\n' +
+      'TGCATGCTAGC\n' +
+      'GATCGATCGAT\n' +
+      'CTAGCTAGCTA\n' +
+      'AGCTAGCTAGC\n',
+      'example_sequences.csv');
+  }
+}
+
+function buildCSV(seqsInt, prefix) {
+  let csv = 'name,sequence\n';
+  seqsInt.forEach((seq, i) => { csv += prefix + '_' + (i+1) + ',' + int2nt(seq) + '\n'; });
+  return csv;
+}
+
+// ============================================================================
+// GUI: GENERATION (+ optional optimization)
+// ============================================================================
+async function runGeneration() {
+  const btn = document.getElementById('genBtn');
+  const doOpt = document.getElementById('optToggle').checked;
+  btn.disabled = true;
+  btn.textContent = doOpt ? 'Generating & Optimizing...' : 'Generating...';
+  btn.classList.add('btn-running');
+  clearLog('genLog');
+  document.getElementById('genTableWrap').classList.add('hidden');
+  document.getElementById('genDownloadWrap').classList.add('hidden');
+  // Hide optimization results
+  document.getElementById('optResultsSection').classList.add('hidden');
+  document.getElementById('optTableWrap').classList.add('hidden');
+  document.getElementById('optDownloadWrap').classList.add('hidden');
+  document.getElementById('optScoreRow').classList.add('hidden');
+  document.getElementById('optPlotWrap').classList.add('hidden');
+  document.getElementById('optProgressWrap').classList.add('hidden');
+
+  try {
+    // Parse exclude database input
+    const method = document.querySelector('input[name="genInput"]:checked').value;
+    let parsed = [];
+    if (method === 'paste') {
+      const text = document.getElementById('genSeqText').value;
+      if (text.trim()) {
+        parsed = parseInputSequences(text);
+      }
+    } else if (method === 'csv') {
+      const file = document.getElementById('genCsvFile').files[0];
+      if (!file) throw new Error("No CSV file selected.");
+      const text = await readFileAsText(file);
+      parsed = parseInputSequences(text);
+    }
+
+    if (parsed.length > 0) {
+      logTo('genLog', 'Loaded ' + parsed.length + ' exclude sequences.', 'info');
+    } else {
+      logTo('genLog', 'No exclude database — generating with self/mutual uniqueness only.', 'info');
+    }
+
+    const kmerLen = parseInt(document.getElementById('genSegLen').value);
+    const gc  = parseFloat(document.getElementById('genGC').value);
+    const num = parseInt(document.getElementById('genNum').value);
+    const len = parseInt(document.getElementById('genLen').value);
+    if (len < kmerLen) throw new Error("Sequence length (" + len + ") must be >= matching segment length (" + kmerLen + ").");
+
+    const refInt = parsed.map(p => nt2int(p.seq));
+    const excludeDict = buildKmerDict(refInt, kmerLen);
+    if (excludeDict.size > 0) {
+      logTo('genLog', 'Exclude k-mers: ' + excludeDict.size + ' unique ' + kmerLen + '-mers.', 'info');
+    }
+    logTo('genLog', 'Generating ' + num + ' sequences (length=' + len + ', GC=' + gc.toFixed(2) + ', segment=' + kmerLen + ')...');
+    await new Promise(r => setTimeout(r, 10));
+
+    const t0 = performance.now();
+    const newSeqs = createNewSequences(kmerLen, gc, num, len, excludeDict);
+    const elapsed = ((performance.now() - t0) / 1000).toFixed(2);
+    logTo('genLog', 'Generated ' + newSeqs.length + ' sequences in ' + elapsed + 's.', 'success');
+
+    generatedSeqsInt = newSeqs;
+    excludeKmerSet = excludeDict;
+
+    // Render generation results
+    renderTable('genTableBody', newSeqs, 'new_seq');
+    const tableWrap = document.getElementById('genTableWrap');
+    tableWrap.classList.remove('hidden');
+    tableWrap.classList.remove('fade-in');
+    void tableWrap.offsetWidth;
+    tableWrap.classList.add('fade-in');
+    genCSV = buildCSV(newSeqs, 'new_seq');
+    genFilename = 'nucraft_k' + kmerLen + '_GC' + gc.toFixed(2) + '_N' + num + '_L' + len + '_' + timestamp() + '.csv';
+    const dlWrap = document.getElementById('genDownloadWrap');
+    dlWrap.classList.remove('hidden');
+    dlWrap.classList.remove('fade-in');
+    void dlWrap.offsetWidth;
+    dlWrap.classList.add('fade-in');
+
+    // ---- OPTIMIZATION (if toggled on) ----
+    if (doOpt) {
+      const kmerCheck = kmerLen - 1;
+      const rounds = parseInt(document.getElementById('optRounds').value);
+      const nSwap  = parseInt(document.getElementById('optSwap').value);
+      const seqsInt = newSeqs.map(s => s.slice());
+
+      logTo('genLog', '--- Optimization ---', 'info');
+      logTo('genLog', 'Check segment = ' + kmerCheck + ' (matching segment ' + kmerLen + ' - 1)', 'info');
+
+      const initialScore = hybridizationCheck(seqsInt, kmerCheck);
+      logTo('genLog', 'Initial hybridization score: ' + initialScore, 'info');
+      logTo('genLog', 'Optimizing: ' + rounds + ' rounds, swapping ' + nSwap + '/round...');
+
+      document.getElementById('optResultsSection').classList.remove('hidden');
+      document.getElementById('optProgressWrap').classList.remove('hidden');
+      await new Promise(r => setTimeout(r, 10));
+
+      const t1 = performance.now();
+      const result = await optimizeSequences(seqsInt, new Set(excludeDict), kmerLen, kmerCheck, rounds, nSwap, gc, len,
+        (k, total) => {
+          document.getElementById('optProgress').style.width = (k / total * 100) + '%';
+        }
+      );
+      const optElapsed = ((performance.now() - t1) / 1000).toFixed(1);
+
+      const finalScore = hybridizationCheck(result.seqs, kmerCheck);
+      const improvement = initialScore - finalScore;
+      logTo('genLog', 'Optimization done in ' + optElapsed + 's.', 'success');
+      logTo('genLog', 'Initial: ' + initialScore + ' | Final: ' + finalScore + ' | Improvement: ' + improvement + ' (' + (improvement / Math.max(initialScore, 1) * 100).toFixed(1) + '%)', 'success');
+      logTo('genLog', 'Accepted swaps: ' + (result.history.length - 1), 'info');
+
+      // Score cards
+      document.getElementById('optInitScore').textContent = initialScore;
+      document.getElementById('optFinalScore').textContent = finalScore;
+      document.getElementById('optImprovement').textContent = improvement + ' (' + (improvement / Math.max(initialScore, 1) * 100).toFixed(0) + '%)';
+      document.getElementById('optScoreRow').classList.remove('hidden');
+
+      // Plot
+      if (result.history.length > 1) {
+        drawPlot(result.history, kmerCheck, rounds);
+        document.getElementById('optPlotWrap').classList.remove('hidden');
+      }
+
+      // Table
+      renderTable('optTableBody', result.seqs, 'opt_seq');
+      document.getElementById('optTableWrap').classList.remove('hidden');
+      optCSV = buildCSV(result.seqs, 'opt_seq');
+      optFilename = 'nucraft_k' + kmerLen + '_GC' + gc.toFixed(2) + '_N' + num + '_L' + len + '_kminus1_opt_' + timestamp() + '.csv';
+      document.getElementById('optDownloadWrap').classList.remove('hidden');
+      document.getElementById('optProgressWrap').classList.add('hidden');
+    }
+  } catch (e) {
+    logTo('genLog', 'ERROR: ' + e.message, 'error');
+    document.getElementById('optProgressWrap').classList.add('hidden');
+  }
+  btn.disabled = false;
+  btn.textContent = 'Generate Sequences';
+  btn.classList.remove('btn-running');
+}
+
+// ============================================================================
+// CANVAS PLOT
+// ============================================================================
+function drawPlot(history, kmerCheck, totalRounds) {
+  const canvas = document.getElementById('optCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const pad = {l:60, r:20, t:30, b:45};
+  const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#161b22';
+  ctx.fillRect(0, 0, W, H);
+
+  const xs = history.map(h => h[0]);
+  const ys = history.map(h => h[1]);
+  const maxX = Math.max(...xs, 1);
+  const maxY = Math.max(...ys) * 1.1 || 1;
+
+  // Grid
+  ctx.strokeStyle = '#30363d'; ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = pad.t + ph - (i/4)*ph;
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+    ctx.fillStyle = '#8b949e'; ctx.font = '11px sans-serif'; ctx.textAlign = 'right';
+    ctx.fillText(Math.round(maxY * i / 4), pad.l - 8, y + 4);
+  }
+
+  // Axes labels
+  ctx.fillStyle = '#c9d1d9'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('Successful swap number', pad.l + pw/2, H - 6);
+  ctx.save(); ctx.translate(14, pad.t + ph/2); ctx.rotate(-Math.PI/2);
+  ctx.fillText('Unwanted hybridization (segment=' + kmerCheck + ')', 0, 0);
+  ctx.restore();
+
+  // Title
+  ctx.fillStyle = '#e6edf3'; ctx.font = 'bold 13px sans-serif';
+  ctx.fillText('Optimization Progress (' + totalRounds + ' rounds)', pad.l + pw/2, 18);
+
+  // Line + dots
+  ctx.strokeStyle = '#f85149'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let i = 0; i < xs.length; i++) {
+    const px = pad.l + (xs[i] / maxX) * pw;
+    const py = pad.t + ph - (ys[i] / maxY) * ph;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+  ctx.fillStyle = '#f85149';
+  for (let i = 0; i < xs.length; i++) {
+    const px = pad.l + (xs[i] / maxX) * pw;
+    const py = pad.t + ph - (ys[i] / maxY) * ph;
+    ctx.beginPath(); ctx.arc(px, py, 3, 0, Math.PI*2); ctx.fill();
+  }
+}
+</script>
+</body>
+</html>
